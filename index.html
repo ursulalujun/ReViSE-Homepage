@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ReViSE turns failed robot rollouts into corrective visual supervision for iterative vision-language-action policy improvement.">
+  <meta name="theme-color" content="#f6f8fb">
+  <title>ReViSE | Corrective Visual Supervision for Policy Improvement</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <nav class="shell nav" aria-label="Project navigation">
+      <a class="brand" href="#top"><img src="assets/icon.svg" width="32" height="32" alt="">ReViSE</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a class="nav-demos" href="#demos">Demos <span aria-hidden="true">↘</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="project-title">
+      <div class="shell masthead">
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span> Reflective Visual Supervision for Embodied Policies</p>
+        <h1 id="project-title"><span class="project-name">ReViSE:</span> From Expert Intervention to Corrective Visual Supervision for Iterative Policy Improvement</h1>
+        <p class="authors">
+          <span>Xiaoya Lu<sup>1,2,*</sup></span><span>Zhichao Wu<sup>3,*</sup></span><span>Sukai Wang<sup>1,*</sup></span>
+          <span>Zeren Chen<sup>4</sup></span><span>Wenyuan XIE<sup>2</sup></span><span>Feng Han<sup>4</sup></span>
+          <span>Runkun Ju<sup>1</sup></span><span>Xiaowei Cai<sup>1</sup></span><span>Chiming Liu<sup>1</sup></span>
+          <span>Lu Sheng<sup>4</sup></span><span>Wei Shan<sup>1</sup></span><span>Maoqing Yao<sup>1</sup></span>
+          <span>Jing Shao<sup>5,†</sup></span><span>Guanghui Ren<sup>1,†</sup></span>
+        </p>
+        <p class="affiliations">
+          <span><sup>1</sup>AGIBOT Innovation (Shanghai) Technology Co., Ltd.</span>
+          <span><sup>2</sup>Shanghai Jiao Tong University</span>
+          <span><sup>3</sup>Nanjing University</span><span><sup>4</sup>Beihang University</span>
+          <span><sup>5</sup>Shanghai Artificial Intelligence Laboratory</span>
+        </p>
+        <p class="author-notes">* Equal contribution. &nbsp; † Corresponding authors.</p>
+        <div class="actions" aria-label="Project resources">
+          <a class="button primary" href="assets/paper/ReViSE.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8m-8 4h6"/></svg>Paper</a>
+          <a class="button" href="https://github.com/ursulalujun/ReViSE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Code</a>
+          <a class="button" href="#demos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>Video demos</a>
+        </div>
+      </div>
+      <div class="shell hero-visual">
+        <figure class="figure hero-figure">
+          <img src="assets/figures/teaser.webp" width="2300" height="577" alt="ReViSE contrasts explicit trajectory correction with offline visual supervision and illustrates the performance–efficiency trade-off." fetchpriority="high">
+          <figcaption><strong>From failed rollouts to better policies.</strong> ReViSE converts rollout failures into corrective vision-language examples rather than asking an expert to rewrite the robot’s actions.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="shell section" id="abstract" aria-labelledby="abstract-title">
+      <div class="intro reading">
+        <p class="eyebrow"><span class="section-index">01</span> Abstract</p>
+        <h2 id="abstract-title">Learn from the rollouts that fail</h2>
+        <p>When a pretrained vision-language-action (VLA) policy adapts to a new environment, its successful rollouts mainly show what it can already do. ReViSE instead uses its failures as training data. An offline vision-language model diagnoses each failure and guides annotations of the intended object, the approach path, and the point of interaction. The policy learns from these corrective visual question-answering (VQA) examples alongside successful trajectories and failed trajectories whose instructions can be relabeled to match what the robot actually did.</p>
+      </div>
+      <dl class="metrics">
+        <div><dt>+8.40 <small>pp</small></dt><dd>LIBERO-PRO task perturbations vs. PLD at the same rollout budget</dd></div>
+        <div><dt>+11.73 <small>pp</small></dt><dd>Real-world retail success rate vs. rejection sampling fine-tuning</dd></div>
+        <div><dt>87.0<small>%</small></dt><dd>Fewer additional VLM tokens than GPT-Intervention on LIBERO-PRO</dd></div>
+      </dl>
+    </section>
+
+    <section class="section band" id="method" aria-labelledby="method-title">
+      <div class="shell">
+        <div class="intro reading">
+          <p class="eyebrow"><span class="section-index">02</span> Method</p>
+          <h2 id="method-title">Diagnose, annotate, co-train</h2>
+          <p>ReViSE repeats this cycle with the updated policy, using new rollouts to address failures that remain.</p>
+        </div>
+        <figure class="figure">
+          <img src="assets/figures/pipeline.webp" width="2300" height="1202" loading="lazy" decoding="async" alt="Three ReViSE stages: rollout collection and failure diagnosis, VQA annotation and instruction relabeling, then joint training with action and VQA data.">
+          <figcaption><strong>ReViSE pipeline.</strong> Corrective VQA retains the original instruction. Hindsight relabeling uses a revised instruction only when the trajectory clearly completes a different behavior.</figcaption>
+        </figure>
+        <ol class="steps">
+          <li><span class="step-number">01</span><h3>Collect rollouts</h3><p>Run the current policy, assess outcomes, and diagnose failed attempts offline.</p></li>
+          <li><span class="step-number">02</span><h3>Annotate failures</h3><p>Ground the intended target, approach, and interaction in observed frames. Relabel clearly completed alternative behaviors.</p></li>
+          <li><span class="step-number">03</span><h3>Update the policy</h3><p>Jointly train the shared backbone on corrective VQA and on successful and relabeled action trajectories.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="shell section" id="results" aria-labelledby="results-title">
+      <div class="intro reading">
+        <p class="eyebrow"><span class="section-index">03</span> Results</p>
+        <h2 id="results-title">Improvement in simulation and on real robots</h2>
+        <p>After three rounds under LIBERO-PRO task perturbations, ReViSE reaches 53.30% success with Qwen3.5-VLA and 36.75% with π<sub>0.5</sub>. On real-world retail tasks, it reaches 51.85% success versus 40.12% for rejection sampling fine-tuning.</p>
+      </div>
+      <div class="results-grid">
+        <figure class="figure">
+          <img src="assets/figures/libero-pro-results.webp" width="2300" height="755" loading="lazy" decoding="async" alt="LIBERO-PRO task perturbation success rates across three rollout budgets for Qwen3.5-VLA and π0.5, with ReViSE leading the compared post-training baselines after the third round.">
+          <figcaption><strong>LIBERO-PRO.</strong> Comparison at matched rollout budgets for both VLA backbones.</figcaption>
+        </figure>
+        <figure class="figure figure-compact">
+          <img src="assets/figures/token-cost-tradeoff.webp" width="1600" height="1135" loading="lazy" decoding="async" alt="Scatter plot of third-round success rate versus additional VLM tokens on LIBERO-PRO task perturbations. ReViSE reaches 53.30% at 9.89 million tokens; GPT-Intervention reaches 59.05% at 76.14 million tokens.">
+          <figcaption><strong>Performance–token cost trade-off.</strong> On LIBERO-PRO task perturbations with Qwen3.5-VLA, ReViSE achieves 53.30% success versus 59.05% for GPT-Intervention while using 87.0% fewer additional VLM tokens over three rounds.</figcaption>
+        </figure>
+        <figure class="figure">
+          <img src="assets/figures/qualitative-results.webp" width="2300" height="424" loading="lazy" decoding="async" alt="Side-by-side qualitative cases comparing training without corrective VQA and ReViSE for target grounding, grasp-point selection, and motion control.">
+          <figcaption><strong>Qualitative comparisons.</strong> Representative differences in target grounding, grasp-point selection, and motion.</figcaption>
+        </figure>
+        <figure class="figure">
+          <img src="assets/figures/attention-maps.webp" width="2400" height="1421" loading="lazy" decoding="async" alt="Four comparisons of the original camera view, attention without corrective VQA, and ReViSE attention: picking up a black bowl, moving a moka pot to the stove, opening a drawer, and hanging a snack package on a hook.">
+          <figcaption><strong>Visual attention during action prediction (Appendix Fig. A2).</strong> Compared with training without corrective VQA, ReViSE pays more attention to the instructed bowl and drawer handle, and highlights the hook, package, and gripper contact in real-world restocking. In the moka pot example, attention covers both pot handles and the stove rather than isolating the left pot. <a href="assets/figures/attention-maps.webp">View full-size figure</a>.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section citation-section" id="citation" aria-labelledby="citation-title">
+      <div class="shell">
+        <div class="citation-heading"><h2 id="citation-title">BibTeX</h2><button class="button small" id="copy-citation" type="button" hidden>Copy BibTeX</button></div>
+        <pre><code id="bibtex">@misc{lu2026revise,
+  title = {{ReViSE}: From Expert Intervention to Corrective Visual Supervision for Iterative Policy Improvement},
+  author = {Lu, Xiaoya and Wu, Zhichao and Wang, Sukai and Chen, Zeren and Xie, Wenyuan and Han, Feng and Ju, Runkun and Cai, Xiaowei and Liu, Chiming and Sheng, Lu and Shan, Wei and Yao, Maoqing and Shao, Jing and Ren, Guanghui},
+  year = {2026}
+}</code></pre>
+        <p class="sr-only" id="copy-status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="section demo-section" id="demos" aria-labelledby="demo-title">
+      <div class="shell">
+        <div class="intro reading">
+          <p class="eyebrow"><span class="section-index">04</span> Supplementary videos</p>
+          <h2 id="demo-title">Video demos</h2>
+          <p>Watch 10 demos from LIBERO-PRO simulation and real-world retail tasks. Scroll inside the gallery to see more, or choose a category.</p>
+        </div>
+        <div class="demo-frame">
+          <div class="demo-toolbar">
+            <div class="filters" role="group" aria-label="Filter video demos" hidden>
+              <button class="filter" type="button" data-filter="all" aria-pressed="true" aria-controls="demo-window">All demos</button>
+              <button class="filter" type="button" data-filter="simulation" aria-pressed="false" aria-controls="demo-window">LIBERO-PRO</button>
+              <button class="filter" type="button" data-filter="retail" aria-pressed="false" aria-controls="demo-window">Real-world retail</button>
+            </div>
+            <span class="demo-count" id="demo-count" role="status">10 videos</span>
+          </div>
+          <div class="demo-window" id="demo-window" role="region" aria-label="Scrollable video demos" tabindex="0">
+            <div class="demo-group" data-group="simulation">
+              <h3>LIBERO-PRO <span>Simulation</span></h3>
+              <div class="demo-grid">
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/libero_pro/01_moka_pot.webp" aria-label="Moka pot demo"><source src="assets/demos/libero_pro/01_moka_pot.mp4" type="video/mp4"><a href="assets/demos/libero_pro/01_moka_pot.mp4">Open the moka pot video</a></video><h4>Moka pot</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/libero_pro/02_black_bowl.webp" aria-label="Black bowl demo"><source src="assets/demos/libero_pro/02_black_bowl.mp4" type="video/mp4"><a href="assets/demos/libero_pro/02_black_bowl.mp4">Open the black bowl video</a></video><h4>Black bowl</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/libero_pro/03_open_drawer.webp" aria-label="Open the drawer demo"><source src="assets/demos/libero_pro/03_open_drawer.mp4" type="video/mp4"><a href="assets/demos/libero_pro/03_open_drawer.mp4">Open the drawer video</a></video><h4>Open the drawer</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/libero_pro/04_cabinet_top_bowl.webp" aria-label="Bowl on the cabinet demo"><source src="assets/demos/libero_pro/04_cabinet_top_bowl.mp4" type="video/mp4"><a href="assets/demos/libero_pro/04_cabinet_top_bowl.mp4">Open the cabinet video</a></video><h4>Bowl on the cabinet</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/libero_pro/05_cream_cheese.webp" aria-label="Cream cheese demo"><source src="assets/demos/libero_pro/05_cream_cheese.mp4" type="video/mp4"><a href="assets/demos/libero_pro/05_cream_cheese.mp4">Open the cream cheese video</a></video><h4>Cream cheese</h4></article>
+              </div>
+            </div>
+            <div class="demo-group" data-group="retail">
+              <h3>Real-world retail <span>On robot</span></h3>
+              <div class="demo-grid">
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/store_task/01_hook_restoring.webp" aria-label="Hook restocking demo"><source src="assets/demos/store_task/01_hook_restoring.mp4" type="video/mp4"><a href="assets/demos/store_task/01_hook_restoring.mp4">Open the hook restocking video</a></video><h4>Hook restocking</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/store_task/02_pickup_chips.webp" aria-label="Pick up chips demo"><source src="assets/demos/store_task/02_pickup_chips.mp4" type="video/mp4"><a href="assets/demos/store_task/02_pickup_chips.mp4">Open the chips video</a></video><h4>Pick up chips</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/store_task/03_pickup_milk.webp" aria-label="Pick up milk demo"><source src="assets/demos/store_task/03_pickup_milk.mp4" type="video/mp4"><a href="assets/demos/store_task/03_pickup_milk.mp4">Open the milk video</a></video><h4>Pick up milk</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/store_task/04_pickup_noodles.webp" aria-label="Pick up instant noodles demo"><source src="assets/demos/store_task/04_pickup_noodles.mp4" type="video/mp4"><a href="assets/demos/store_task/04_pickup_noodles.mp4">Open the noodles video</a></video><h4>Pick up instant noodles</h4></article>
+                <article class="demo-card"><video controls playsinline preload="none" poster="assets/demos/store_task/05_pickup_tea.webp" aria-label="Pick up tea demo"><source src="assets/demos/store_task/05_pickup_tea.mp4" type="video/mp4"><a href="assets/demos/store_task/05_pickup_tea.mp4">Open the tea video</a></video><h4>Pick up tea</h4></article>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="shell footer-inner"><span><strong>ReViSE</strong> <span class="footer-label">· Research project page</span></span><a href="#top">Back to top <span aria-hidden="true">↑</span></a></div>
+  </footer>
+</body>
+</html>
